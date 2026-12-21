@@ -1,0 +1,5 @@
+import {requireSession} from "@/server/auth/session";
+import {listTrackedRepositories} from "@/server/repositories/store";
+import {jsonError} from "@/server/http/responses";
+export const runtime="nodejs";
+export async function GET(){try{const {userId}=await requireSession();const repos=await listTrackedRepositories(userId);return Response.json({generatedAt:new Date().toISOString(),method:"Heuristic derived from GitHub pushed_at captured by the last successful synchronization; not a project health verdict.",repositories:repos.map(repo=>{const time=repo.githubPushedAt?Date.parse(repo.githubPushedAt):NaN;const days=Number.isFinite(time)?Math.max(0,Math.floor((Date.now()-time)/86400000)):null;return {repositoryId:repo.repositoryId,fullName:repo.fullName,githubPushedAt:repo.githubPushedAt,daysSinceLastPush:days,status:days===null?"unknown":days>=180?"inactive_180d":days>=90?"low_activity_90d":days>=30?"watch_30d":"recent",observedAt:repo.lastSuccessfulAt};})});}catch(e){return jsonError(e);}}

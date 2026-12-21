@@ -7,6 +7,7 @@ export const userRoot=(id:string)=>root+"/users/"+segment(id,"user ID");
 export const profilePath=(id:string)=>userRoot(id)+"/profile.json";
 export const preferencesPath=(id:string)=>userRoot(id)+"/preferences.json";
 export const integrationsPath=(id:string)=>userRoot(id)+"/notifications/integrations.json";
+export const aiSummaryPath=(id:string,repoId:number)=>userRoot(id)+"/ai-summaries/"+segment(String(repoId),"repository ID")+".json";
 export const connectionPath=(id:string,c:string)=>userRoot(id)+"/github-connections/"+segment(c,"connection ID")+".json";
 export const repositoryPath=(id:string,r:number|string)=>userRoot(id)+"/repositories/"+segment(String(r),"repository ID")+".json";
 export const repositoryPrefix=(id:string)=>userRoot(id)+"/repositories/";
