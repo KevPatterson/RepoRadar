@@ -55,6 +55,17 @@ Unit tests cover valid SHA-256 signatures, a body altered after signing, missing
 
 Confirm the actual Vercel team plan and current Schedules restrictions in the account and official documentation during testing. Record plan, environment, minimum frequency, timing jitter, monthly execution limits, function duration, retry behavior and observed overlap/duplication. Do not infer a working schedule from a local config file.
 
+## Vercel account snapshot — 2026-12-21
+
+The connected Vercel team context reports the Hobby plan. RepoRadar is not currently listed among that team's Git-linked projects, so no project-backed schedule test or deployment inspection is possible yet.
+
+The current Vercel Schedules CLI documentation states that on Hobby, recurring cron schedules can run at most once every 15 minutes; the jitter option must be omitted or set to 15 minutes. The `vercel schedules create` command also requires a queue topic. See:
+
+- https://vercel.com/docs/cli/schedules
+- https://vercel.com/docs/schedules/migrate-from-cron-jobs
+
+This is a documented plan constraint, not proof that a RepoRadar schedule has been provisioned or executed. Exact monthly execution allowances, deployed function limits, queue/topic behavior for the intended design, and actual execution/retry behavior remain unverified. Confirm whether the approved architecture is using the current Schedules/Queues workflow rather than the legacy Cron Jobs configuration before adding a production schedule.
+
 ## Phase 0 exit evidence
 
 Phase 0 is complete only when there is reproducible evidence for app checks, private Blob operations and conditional-write behavior, GitHub App authorization/permissions, live webhook delivery/idempotency, and Schedules limits. Keep failed tests and platform constraints in the record. Do not replace them with assumptions.
