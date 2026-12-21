@@ -1,21 +1,27 @@
 # RepoRadar roadmap
 
-This roadmap follows the approved master plan. A phase is not complete merely because its UI exists or the project compiles.
+This roadmap follows the approved master plan. A phase is not complete merely because its UI exists or the project compiles. Checkboxes indicate code/configuration committed to this branch; they do not imply that platform-backed tests have passed.
 
 ## Phase 0 — Technical discovery and foundations
 
-- [x] Initialize empty GitHub repository.
-- [x] Establish Next.js App Router + strict TypeScript scaffold.
-- [x] Add initial THE QUIET OBSERVATORY visual foundation.
-- [x] Add environment schema and server-only Blob adapter boundary.
-- [ ] Run lint, typecheck, unit tests and production build in a real runtime.
-- [ ] Verify private Blob create/read/overwrite/list/delete and concurrency behavior.
-- [ ] Register test GitHub App and validate authorization, installation, repository selection and permissions.
-- [ ] Validate webhook HMAC and delivery deduplication.
-- [ ] Validate Vercel Schedules limits for the target plan.
-- [ ] Record verified outcomes and limitations in ADRs.
+- [x] Initialize the empty GitHub repository.
+- [x] Add the Next.js App Router entry points and strict TypeScript configuration.
+- [x] Add the initial THE QUIET OBSERVATORY visual foundation.
+- [x] Add environment schema and a server-only private Blob adapter.
+- [x] Add lint, formatting, unit-test, browser-test and CI configuration.
+- [x] Add unit coverage for repository validation, safe Blob paths and GitHub webhook HMAC verification.
+- [x] Add a repeatable private Blob verification script and Phase 0 runbook.
+- [ ] Run dependency installation, lint, typecheck, unit tests, browser tests and production build in a real runtime.
+- [ ] Generate, review and commit a reproducible dependency lockfile.
+- [ ] Verify private Blob create/read/overwrite/list/delete, private access and conditional-write behavior against a dedicated test store.
+- [ ] Test partial-failure cleanup, export/restore and recovery behavior against the selected storage setup.
+- [ ] Register a test GitHub App and validate authorization, installation, repository selection and metadata for personal and organization accounts.
+- [ ] Verify exact token types and permissions for repository metadata, commits and published releases.
+- [ ] Validate a live webhook delivery, raw-body HMAC, delivery deduplication and retries.
+- [ ] Validate Vercel Schedules limits, timing and function limits for the actual target plan.
+- [ ] Record observed results, failures and limitations in ADRs and the verification record.
 
-**Exit gate:** no assumptions about authentication, Blob concurrency, webhook delivery or schedule quotas remain undocumented.
+**Exit gate:** no assumptions about authentication, Blob concurrency/recovery, webhook delivery or schedule quotas remain undocumented. Do not start Phase 1 until this gate is satisfied.
 
 ## Phase 1 — RepoRadar Core
 
