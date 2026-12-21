@@ -1,0 +1,13 @@
+import "server-only";
+import {randomUUID} from "node:crypto";
+import {z} from "zod";
+import {DATA_SCHEMA_VERSION} from "@/lib/constants";
+import {collectionPath,collectionPrefix} from "@/server/data/paths";
+import {createPrivateJson,deletePrivateObject,inspectPrivateObject,listPrivateObjects,readPrivateJson,updatePrivateJson} from "@/server/storage/blob";
+import {getTrackedRepository} from "@/server/repositories/store";
+const schema=z.object({name:z.string().trim().min(1).max(80),description:z.string().trim().max(400).default(""),repositoryIds:z.array(z.number().int().positive()).max(100).refine(ids=>new Set(ids).size===ids.length).default([]),favorite:z.boolean().default(false),visibility:z.literal("private").default("private")});
+export type PrivateCollection={schemaVersion:number;collectionId:string;userId:string;name:string;description:string;repositoryIds:number[];favorite:boolean;visibility:"private";publicId:string|null;createdAt:string;updatedAt:string};
+export async function listCollections(userId:string){const page=await listPrivateObjects(collectionPrefix(userId));const rows=await Promise.all(page.blobs.map(item=>readPrivateJson<PrivateCollection>(item.pathname)));return rows.filter((row):row is PrivateCollection=>Boolean(row&&row.userId===userId));}
+export async function createCollection(userId:string,raw:unknown){const input=schema.parse(raw);for(const id of input.repositoryIds)if(!(await getTrackedRepository(userId,id)))throw new Error("COLLECTION_REPOSITORY_NOT_OWNED");const now=new Date().toISOString();const value:PrivateCollection={...input,schemaVersion:DATA_SCHEMA_VERSION,collectionId:randomUUID(),userId,publicId:null,createdAt:now,updatedAt:now};await createPrivateJson(collectionPath(userId,value.collectionId),value);return value;}
+export async function updateCollection(userId:string,id:string,raw:unknown){const input=schema.partial().strict().parse(raw);if(input.repositoryIds)for(const repo of input.repositoryIds)if(!(await getTrackedRepository(userId,repo)))throw new Error("COLLECTION_REPOSITORY_NOT_OWNED");const path=collectionPath(userId,id);const old=await readPrivateJson<PrivateCollection>(path);if(!old||old.userId!==userId)return null;const next={...old,...input,updatedAt:new Date().toISOString()};const meta=await inspectPrivateObject(path);await updatePrivateJson(path,next,meta.etag);return next;}
+export async function removeCollection(userId:string,id:string){const path=collectionPath(userId,id);const old=await readPrivateJson<PrivateCollection>(path);if(!old||old.userId!==userId)return false;if(old.publicId)throw new Error("UNPUBLISH_COLLECTION_BEFORE_DELETE");await deletePrivateObject(path);return true;}
