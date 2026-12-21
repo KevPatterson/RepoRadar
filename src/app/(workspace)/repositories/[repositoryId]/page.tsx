@@ -1,0 +1,6 @@
+import {notFound} from "next/navigation";
+import {requireSession} from "@/server/auth/session";
+import {getTrackedRepository} from "@/server/repositories/store";
+import {RepositoryInsights} from "@/components/repositories/repository-insights";
+export const dynamic="force-dynamic";
+export default async function RepositoryDetailPage({params}:{params:Promise<{repositoryId:string}>}){const {userId}=await requireSession();const id=Number((await params).repositoryId);if(!Number.isSafeInteger(id)||id<=0)notFound();const repo=await getTrackedRepository(userId,id);if(!repo)notFound();return <main className="rr-content"><header className="rr-page-header"><div><div className="rr-kicker">Repositorio / {repo.repositoryId}</div><h1 className="rr-page-title break-words">{repo.fullName}<span className="text-[var(--rr-signal-blue)]">.</span></h1><p className="rr-page-description">{repo.description??"Este repositorio no tiene descripción."}</p></div><span className="rr-status">{repo.isPrivate?"Privado":"Público"}</span></header><RepositoryInsights repository={{repositoryId:repo.repositoryId,fullName:repo.fullName,defaultBranch:repo.defaultBranch,githubPushedAt:repo.githubPushedAt,isPrivate:repo.isPrivate}}/></main>;}
