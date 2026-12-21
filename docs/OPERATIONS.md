@@ -1,9 +1,21 @@
 # Operations
 
-Track sync success/failure/partial counts, duration, GitHub API requests and rate-limit remaining, webhook accepted/duplicate/rejected counts, Blob errors/conflicts, schedule runs and batch progress. Never log credentials or private payloads.
+## Sync behavior
 
-Use bounded batches ordered by priority and next-eligible time. Persist progress/cursors. A failure for one repository must not abort the whole batch. Retry transient failures with exponential backoff and jitter; do not retry authorization or validation failures indefinitely.
+A first successful sync captures a baseline and does not generate a "new commit/release" event for history that existed before RepoRadar began observing. Subsequent manual or scheduled sync can detect latest commit/release/tag changes. GitHub webhooks are the primary low-latency event source for supported activity.
 
-Keep immutable events, versioned snapshots and export support. Test restoring a user export and reconciling it with GitHub. Document behavior for partially completed writes and stale indexes.
+## Backoff and coverage
 
-Support tooling must not expose user tokens or routinely expose private repository contents. Disconnecting GitHub must revoke/delete credentials, invalidate sessions, and stop scheduled processing for that connection.
+Rate limiting, forbidden access, missing resources and upstream errors are distinct statuses. A permission failure means "not available", not "zero alerts". Cron execution is bounded and cursor-based; monitor run durations and Blob listing volume.
+
+## Incident response
+
+If a secret is exposed, revoke it at its provider and rotate the matching environment variable. Rotating `TOKEN_ENCRYPTION_KEY` requires a migration that decrypts and re-encrypts each persisted secret. Do not replace it blindly.
+
+## Data export and deletion
+
+Export is generated from the authenticated tenant and omits encrypted credentials. Account deletion attempts GitHub token revocation, removes public projections owned by the account and deletes the private tenant namespace. Revocation failure is reported separately and must be followed up in GitHub.
+
+## Monitoring limits
+
+The public community and moderation flows are built on Blob documents, not transactional queues or a high-throughput moderation service. Monitor object counts and adjust retention/rate limits before opening the service broadly.

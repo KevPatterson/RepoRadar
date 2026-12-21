@@ -1,25 +1,33 @@
-# Data model and storage
+# Data model
 
-Every persisted JSON document carries a schema version and timestamps where applicable. Validate documents with Zod at read/write boundaries.
+All paths are rooted below `rr/v1`.
 
-## Identity
+## Private tenant documents
 
-- Internal userId: random UUID, immutable.
-- GitHub identity: stable numeric GitHub user ID, not login.
-- One primary connection in v1; model permits additional connections later.
+- `users/{userId}/profile.json`: RepoRadar UUID, GitHub identity snapshot and session version.
+- `users/{userId}/github-connections/{connectionId}.json`: encrypted OAuth access/refresh token and expiration timestamps.
+- `users/{userId}/repositories/{repositoryId}.json`: tracked metadata, owner, installation ID, user labels/preferences and sync cursors.
+- `users/{userId}/events/{year}/{month}/{eventId}.json`: immutable source event plus read/saved flags.
+- `users/{userId}/collections/{collectionId}.json`: private named grouping of owned repository IDs.
+- `users/{userId}/preferences.json`: timezone, notification preferences and AI consent.
+- `users/{userId}/notifications/integrations.json`: encrypted Discord and Telegram credentials.
+- `users/{userId}/ai-summaries/{repositoryId}.json`: opt-in summaries with model label, timestamp and source links.
 
-## Repository identity
+## System indexes
 
-Use GitHub's stable repository ID as the durable key. Store current owner/name as mutable display metadata. Track visibility and installation/connection ownership separately.
+- `identity-index/{sha256(githubUserId)}.json`: maps stable GitHub identity to an opaque RepoRadar UUID.
+- `installation-index/{installationId}.json`: user IDs associated with a GitHub App installation.
+- `webhook-deliveries/{deliveryId}.json`: delivery processing lease and dedupe status.
+- `system/reconcile-*.json`: scheduled reconciliation lock and cursor.
 
-## Events
+## Public projections
 
-Events are append-only and idempotent. Include source (webhook or polling), source event/delivery ID, repository ID, event type, occurred/observed timestamps and canonical GitHub URL when available. Never equate a tag with a published release.
+- `public-projections/projects/{publicId}.json`
+- `public-projections/collections/{publicId}.json`
+- `public-projections/profiles/{publicId}.json`
 
-## Storage constraints
+Public documents are copies constructed from a small allowlist. They never contain private tenant IDs, OAuth credentials, user notes, favorites, muted event types or private repository metadata.
 
-Private Blob only for private workspace documents. Public projection objects contain only fields explicitly approved for publication. No private object may be exposed by a public route. No arbitrary pathname accepted from the browser. Avoid unbounded JSON arrays and global mutable indexes. Provide export and tested restore procedures before public launch.
+## Moderation
 
-For mutable snapshots, persist revision metadata and use the current Blob ETag for conditional updates. Immutable event records should use deterministic idempotency keys and creation-only semantics. A failed conditional write must be re-read and reconciled, not retried unconditionally. ETag conditions apply to one object at a time and do not make a group of Blob operations transactional.
-
-Exact retention remains a pre-production decision; 90 days for detailed events is only a proposal from the master plan.
+Moderation reports and daily pseudonymous rate-limit records are kept outside tenant namespaces. The report queue is readable only by numeric GitHub user IDs configured in `MODERATOR_GITHUB_IDS`.

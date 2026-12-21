@@ -1,42 +1,32 @@
-# Architecture and constraints
+# Architecture
 
-## Stack
+## Runtime
 
-Next.js App Router, strict TypeScript, React, Tailwind CSS, GitHub App, GitHub REST API, private Vercel Blob, Vercel Schedules, Vitest and Playwright.
+Next.js App Router hosts the public landing/Discover pages, private workspace, server routes and GitHub webhook receiver. All private routes derive the tenant ID from the signed session; browser inputs never choose a tenant path.
 
-## System boundaries
+## Data flow
 
-- Web: Next.js App Router and React UI.
-- Domain: typed repository, event, collection and user models.
-- Integrations: GitHub App and REST API behind server-only adapters.
-- Persistence: private Vercel Blob objects only. No database, browser persistence, or shared global mutable JSON file.
-- Jobs: a small number of global Schedules invoking bounded batch workers.
-- Public data: separate sanitized projections; private source documents are never served publicly.
+GitHub OAuth establishes a RepoRadar UUID and an encrypted user connection. The GitHub App installation grants repository-scoped access. RepoRadar stores each tracked repository in a private per-user Blob namespace, captures events through signed webhooks and scheduled/manual reconciliation, and exposes only curated views to the workspace.
 
-## Tenant isolation
+Public pages read allowlisted projections stored under a separate public-projection namespace. They do not query the private profile or repository document at request time.
 
-Resolve internal random userId from authenticated server session. Build Blob paths on the server from that identity. Never accept a client-supplied Blob pathname or trust a repository slug as authorization. Check ownership on every read and mutation. Path validation is defense in depth; it is not a substitute for session-bound resource authorization.
+## Persistence
 
-## Suggested object layout
+Vercel Blob is used as a document store. Individual writes use ETag conditional updates. Blob is not a transactional database; operations spanning multiple documents require idempotency, retries and reconciliation. The design intentionally avoids a client-side authoritative store.
 
-```text
-rr/v1/identity-index/<hashed-github-id>.json
-rr/v1/users/<userId>/{profile,preferences}.json
-rr/v1/users/<userId>/github-connections/<connectionId>.json
-rr/v1/users/<userId>/installations/<installationId>.json
-rr/v1/users/<userId>/repositories/<repoKey>/{config,snapshot}.json
-rr/v1/users/<userId>/events/<yyyy>/<mm>/<eventId>.json
-rr/v1/public-projections/{profiles,collections,projects}/<publicId>.json
-```
+## Provider seam
 
-## Consistency model
+`SourceProvider` describes the common shape for a future provider adapter. Only GitHub is connected today. GitLab and Bitbucket remain evaluation work until authorization, webhooks, permissions, rate limits and isolation can be verified.
 
-Blob is object storage, not a transactional database. Prefer immutable event objects, small versioned snapshots, deterministic idempotency keys, bounded indexes and explicit reconciliation.
+## Scheduled work
 
-For an individual mutable object, read its current ETag and use a conditional overwrite (`ifMatch`) against that exact ETag. A stale writer must be rejected rather than silently replacing a newer snapshot. Object creation should avoid accidental overwrite. This provides per-object optimistic concurrency only: it does not provide multi-object transactions, cross-user locking, or a global serializable queue.
+`/api/cron/reconcile` is invoked by Vercel Cron. A private lease and cursor prevent overlapping runs and spread work across user tenants. Manual sync is separately authenticated to the current user.
 
-Keep writes idempotent, bound each worker batch, and design recovery for partial completion. If a tested storage operation does not offer the required guarantee, document that limitation and serialize/repair the affected work rather than assuming database semantics.
+## Security boundaries
 
-## GitHub integration
-
-Use GitHub App permissions at minimum required level. Use user access tokens and installation tokens only for endpoints where current GitHub documentation specifies them. Store token material encrypted, server-side, and redact logs. REST first; GraphQL only where measurable benefit exists.
+- Signed HttpOnly session cookie + server-side sessionVersion check.
+- AES-GCM encryption of OAuth and external-notification credentials.
+- Per-installation tokens requested with module-specific read permissions.
+- Raw-body HMAC verification and delivery ID deduplication for GitHub webhooks.
+- No public read path to private Blob documents.
+- Public projections omit internal RepoRadar tenant IDs and allowlist visible fields.

@@ -1,0 +1,8 @@
+#!/usr/bin/env node
+import process from "node:process";
+const configured=process.env.REPORADAR_API_URL;
+function usage(){process.stdout.write("RepoRadar CLI · API pública de solo lectura\n\nCommands:\n  reporadar projects [query]\n  reporadar project <publicId>\n  reporadar collection <publicId>\n\nSet REPORADAR_API_URL to your actual deployment URL.\n");}
+if(!configured){usage();process.stderr.write("\nREPORADAR_API_URL is required. No default production domain is assumed.\n");process.exit(2);}
+const base=configured.replace(/\/$/,""),[command,...args]=process.argv.slice(2);
+async function get(path){const r=await fetch(base+path,{headers:{Accept:"application/json"},cache:"no-store",signal:AbortSignal.timeout(15000)});if(!r.ok)throw new Error("RepoRadar API returned HTTP "+r.status);return r.json();}
+try{if(!command||command==="help"||command==="--help"){usage();process.exit(0);}if(command==="projects"){const query=args.join(" ").trim(),data=await get("/api/v1/public/projects"+(query?"?q="+encodeURIComponent(query):""));for(const p of data.data)process.stdout.write(p.fullName+"\t"+p.publicId+"\t"+p.stars+" stars\n");}else if(command==="project"&&args[0]){process.stdout.write(JSON.stringify((await get("/api/v1/public/projects/"+encodeURIComponent(args[0]))).data,null,2)+"\n");}else if(command==="collection"&&args[0]){process.stdout.write(JSON.stringify((await get("/api/v1/public/collections/"+encodeURIComponent(args[0]))).data,null,2)+"\n");}else{usage();process.exitCode=2;}}catch(e){process.stderr.write((e instanceof Error?e.message:"Request failed")+"\n");process.exitCode=1;}
