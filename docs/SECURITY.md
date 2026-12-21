@@ -5,8 +5,9 @@
 - Secure, HttpOnly session cookies; GitHub tokens never belong in cookies or browser code.
 - Server-side authorization for every user-owned resource.
 - Authenticated encryption (AES-256-GCM or reviewed equivalent) for tokens, with key versioning and rotation.
-- Webhook HMAC SHA-256 verification over raw request body using constant-time comparison.
-- Deduplicate webhook deliveries.
+- Webhook HMAC SHA-256 verification over the raw request body using constant-time comparison; the Phase 0 verifier and unit tests are present, but a live App delivery is still required.
+- Deduplicate webhook deliveries by GitHub delivery ID; persistent delivery handling is not yet enabled.
+
 - Validate external input and GitHub response shapes.
 - Protect against IDOR, SSRF, open redirects and manipulated storage paths.
 - Rate limit public and mutation endpoints.
