@@ -15,10 +15,11 @@ Next.js App Router, strict TypeScript, React, Tailwind CSS, GitHub App, GitHub R
 
 ## Tenant isolation
 
-Resolve internal random userId from authenticated server session. Build Blob paths on the server from that identity. Never accept a client-supplied Blob pathname or trust a repository slug as authorization. Check ownership on every read and mutation.
+Resolve internal random userId from authenticated server session. Build Blob paths on the server from that identity. Never accept a client-supplied Blob pathname or trust a repository slug as authorization. Check ownership on every read and mutation. Path validation is defense in depth; it is not a substitute for session-bound resource authorization.
 
 ## Suggested object layout
 
+```text
 rr/v1/identity-index/<hashed-github-id>.json
 rr/v1/users/<userId>/{profile,preferences}.json
 rr/v1/users/<userId>/github-connections/<connectionId>.json
@@ -26,10 +27,15 @@ rr/v1/users/<userId>/installations/<installationId>.json
 rr/v1/users/<userId>/repositories/<repoKey>/{config,snapshot}.json
 rr/v1/users/<userId>/events/<yyyy>/<mm>/<eventId>.json
 rr/v1/public-projections/{profiles,collections,projects}/<publicId>.json
+```
 
 ## Consistency model
 
-Blob is object storage, not a transactional database. Prefer immutable event objects, small versioned snapshots, deterministic idempotency keys, bounded indexes and explicit reconciliation. Do not claim compare-and-swap or multi-object transactions without a verified platform guarantee. Serialize writes to the same logical resource where possible and document eventual consistency.
+Blob is object storage, not a transactional database. Prefer immutable event objects, small versioned snapshots, deterministic idempotency keys, bounded indexes and explicit reconciliation.
+
+For an individual mutable object, read its current ETag and use a conditional overwrite (`ifMatch`) against that exact ETag. A stale writer must be rejected rather than silently replacing a newer snapshot. Object creation should avoid accidental overwrite. This provides per-object optimistic concurrency only: it does not provide multi-object transactions, cross-user locking, or a global serializable queue.
+
+Keep writes idempotent, bound each worker batch, and design recovery for partial completion. If a tested storage operation does not offer the required guarantee, document that limitation and serialize/repair the affected work rather than assuming database semantics.
 
 ## GitHub integration
 
