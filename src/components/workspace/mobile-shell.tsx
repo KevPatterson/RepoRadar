@@ -1,0 +1,5 @@
+"use client";
+import {useState} from "react";
+import {Menu} from "lucide-react";
+import {Sidebar} from "./sidebar";
+export function MobileShell({children,login,avatarUrl,moderator=false}:{children:React.ReactNode;login:string;avatarUrl:string;moderator?:boolean}){const [open,setOpen]=useState(false);return <div className="min-h-screen lg:flex"><div className="hidden lg:block"><Sidebar login={login} avatarUrl={avatarUrl} moderator={moderator}/></div><div className="min-w-0 flex-1"><div className="flex h-[60px] items-center justify-between border-b border-[var(--rr-line)] px-5 lg:hidden"><span className="rr-mono text-[10px] tracking-widest text-[var(--rr-text-muted)]">REPORADAR / ESPACIO</span><button onClick={()=>setOpen(true)} className="rr-icon-button" aria-label="Abrir menú"><Menu size={18}/></button></div>{children}</div>{open?<div className="fixed inset-0 z-50 flex lg:hidden"><button onClick={()=>setOpen(false)} className="absolute inset-0 bg-black/70" aria-label="Cerrar menú"/><div className="relative h-full"><Sidebar login={login} avatarUrl={avatarUrl} moderator={moderator} onClose={()=>setOpen(false)}/></div></div>:null}</div>;}

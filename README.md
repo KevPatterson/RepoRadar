@@ -6,7 +6,9 @@ RepoRadar is a privacy-first workspace for monitoring GitHub repositories, under
 
 ## Project status
 
-The project is in Phase 0: technical discovery and foundations. This branch provides the initial Next.js application, visual system, security primitives, and validation harnesses. GitHub authentication and live synchronization remain disabled until the GitHub App and platform contracts have been verified.
+Phases 1–4 are implemented in code on the feature branch: GitHub App OAuth with encrypted tokens, private per-user persistence, repository tracking and sync, monitoring and security modules, community projections, moderation, optional AI summaries, dependency inventory, external notifications, public API and CLI. See `docs/PHASES_1_4_IMPLEMENTATION.md` for the exact scope.
+
+**Implemented in code does not mean accepted.** Platform-backed integration tests (real GitHub App, private Blob store, webhooks, AI provider, notifications and two-account isolation) still need to be executed by the operator. The Phase 0 items in `docs/ROADMAP.md` remain open until those validations are recorded.
 
 ## Principles
 
@@ -55,7 +57,7 @@ The private Blob adapter prefers Vercel OIDC credentials when the project is lin
 After configuring the private store, run:
 
 ```bash
-npm run verify:blob
+node scripts/verify-blob.mjs
 ```
 
 The script creates and removes a unique object under `rr/v1/_phase0-verification/`. It exercises private create/read/list/delete, conditional overwrite, and competing writes using ETags. It must be run against a non-production test store. See [Phase 0 verification](docs/PHASE0-VERIFICATION.md).
@@ -72,6 +74,9 @@ Do not put real credentials in Git, CI logs, screenshots, or issue comments.
 - `docs/OPERATIONS.md` — operations, recovery, and observability.
 - `docs/ROADMAP.md` — phase gates and acceptance criteria.
 - `docs/PHASE0-VERIFICATION.md` — repeatable technical validation steps.
+- `docs/PHASES_1_4_IMPLEMENTATION.md` — scope implemented for phases 1–4.
+- `docs/SECURITY_PHASES_1_4.md` — security controls and limitations of phases 1–4.
+- `docs/DEPLOYMENT_PHASES_1_4.md` — deployment variables and external configuration.
 - `docs/adr/` — accepted architecture decisions and their validation status.
 
 ## Status
