@@ -7,8 +7,13 @@ type Tracked={repositoryId:number;fullName:string;htmlUrl:string;isPrivate:boole
 type Data={installations:Array<{id:number;account:{login:string}}>;available:Array<{installation:{id:number};repositories:Repo[]}>;tracked:Tracked[]};
 export function RepositoryManager(){
  const [data,setData]=useState<Data|null>(null),[query,setQuery]=useState(""),[busy,setBusy]=useState<number|null>(null),[syncing,setSyncing]=useState<number|"all"|null>(null),[error,setError]=useState(""),[notice,setNotice]=useState("");
- async function load(){const r=await fetch("/api/repositories",{cache:"no-store"});if(!r.ok)throw new Error("No se pudieron cargar los repositorios.");setData(await r.json() as Data);}
- useEffect(()=>{void load().catch(e=>setError(e instanceof Error?e.message:"Error."));},[]);
+ async function fetchRepositories(){const r=await fetch("/api/repositories",{cache:"no-store"});if(!r.ok)throw new Error("No se pudieron cargar los repositorios.");return r.json() as Promise<Data>;}
+ async function load(){setData(await fetchRepositories());}
+ useEffect(()=>{
+  let active=true;
+  fetchRepositories().then(d=>{if(active){setError("");setData(d);}}).catch(e=>{if(active)setError(e instanceof Error?e.message:"Error.");});
+  return()=>{active=false;};
+ },[]);
  const ids=useMemo(()=>new Set(data?.tracked.map(r=>r.repositoryId)??[]),[data]);
  const available=useMemo(()=>data?.available.flatMap(group=>group.repositories.map(repo=>({repo,installationId:group.installation.id}))).filter(x=>!ids.has(x.repo.id)&&x.repo.full_name.toLowerCase().includes(query.toLowerCase())).slice(0,50)??[],[data,ids,query]);
  async function add(id:number,installationId:number){setBusy(id);setError("");try{const r=await fetch("/api/repositories",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({repositoryId:id,installationId})});if(!r.ok)throw new Error("Repositorio no autorizado o fuera de la instalación.");await load();setNotice("Repositorio añadido al espacio.");}catch(e){setError(e instanceof Error?e.message:"Error.");}finally{setBusy(null);}}
