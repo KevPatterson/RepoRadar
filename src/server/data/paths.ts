@@ -4,8 +4,13 @@ import {STORAGE_PREFIX} from "@/lib/constants";
 const root=STORAGE_PREFIX;
 function segment(value:string,label:string){if(!/^[A-Za-z0-9._-]{1,160}$/.test(value)||value==="."||value==="..")throw new Error("Invalid "+label);return value;}
 export const userRoot=(id:string)=>root+"/users/"+segment(id,"user ID");
+export const userPrefix=(id:string)=>userRoot(id)+"/";
 export const profilePath=(id:string)=>userRoot(id)+"/profile.json";
 export const preferencesPath=(id:string)=>userRoot(id)+"/preferences.json";
+export const publicProfilePointerPath=(id:string)=>userRoot(id)+"/public-profile.json";
+export const aiSummaryPrefix=(id:string)=>userRoot(id)+"/ai-summaries/";
+export const userIndexPath=(id:string)=>root+"/system/user-index/"+segment(id,"user ID")+".json";
+export const userIndexPrefix=()=>root+"/system/user-index/";
 export const integrationsPath=(id:string)=>userRoot(id)+"/notifications/integrations.json";
 export const aiSummaryPath=(id:string,repoId:number)=>userRoot(id)+"/ai-summaries/"+segment(String(repoId),"repository ID")+".json";
 export const connectionPath=(id:string,c:string)=>userRoot(id)+"/github-connections/"+segment(c,"connection ID")+".json";

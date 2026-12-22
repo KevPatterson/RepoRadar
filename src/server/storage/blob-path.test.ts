@@ -1,4 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+// El marcador server-only lanza al importarse fuera de Next; en pruebas unitarias se neutraliza.
+vi.mock("server-only", () => ({}));
+
 import { assertPrivateBlobPath, assertPrivateBlobPrefix } from "./blob-path";
 
 describe("private Blob path validation", () => {
