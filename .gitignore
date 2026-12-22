@@ -1,0 +1,26 @@
+# Dependencies
+/node_modules
+
+# Next.js
+/.next/
+/out/
+
+# Vercel
+.vercel
+
+# Environment variables
+.env*
+!.env.example
+
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts
+
+# Tests and coverage
+/coverage/
+/playwright-report/
+/test-results/
+
+# Local tooling
+.DS_Store
+Thumbs.db
